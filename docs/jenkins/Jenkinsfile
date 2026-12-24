@@ -1,0 +1,20 @@
+// Equivalente en Jenkins del workflow del laboratorio 2 (referencia para el trabajo en equipo).
+pipeline {
+    agent { docker { image 'python:3.12-slim' } }
+
+    triggers { pollSCM('H/5 * * * *') }   // o un webhook desde GitHub
+
+    stages {
+        stage('Instalar dependencias') {
+            steps { sh 'pip install -r requirements.txt' }
+        }
+        stage('Ejecutar pruebas') {
+            steps { sh 'pytest -v --junitxml=reportes/pruebas.xml' }
+        }
+    }
+
+    post {
+        always  { junit 'reportes/pruebas.xml' }
+        failure { echo 'Pipeline en rojo: el cambio vuelve al desarrollador' }
+    }
+}
