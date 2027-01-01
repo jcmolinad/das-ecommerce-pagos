@@ -1,20 +1,50 @@
-// Equivalente en Jenkins del workflow del laboratorio 2 (referencia para el trabajo en equipo).
+// Pipeline de referencia en Jenkins para el trabajo en equipo (Clases 1 y 2).
+// Integra, empaqueta y despliega con Blue-Green en Kubernetes.
 pipeline {
-    agent { docker { image 'python:3.12-slim' } }
+    agent any
+
+    environment {
+        IMAGEN = "ghcr.io/mi-usuario/das-ecommerce-pagos"   // cambia por tu registro
+        VERSION = "${env.GIT_COMMIT.take(7)}"
+    }
 
     triggers { pollSCM('H/5 * * * *') }   // o un webhook desde GitHub
 
     stages {
-        stage('Instalar dependencias') {
-            steps { sh 'pip install -r requirements.txt' }
+        stage('Pruebas') {
+            agent { docker { image 'python:3.12-slim' } }
+            steps {
+                sh 'pip install -r requirements.txt'
+                sh 'pytest -v --junitxml=reportes/pruebas.xml'
+            }
+            post { always { junit 'reportes/pruebas.xml' } }
         }
-        stage('Ejecutar pruebas') {
-            steps { sh 'pytest -v --junitxml=reportes/pruebas.xml' }
+        stage('Imagen') {
+            steps {
+                sh 'docker build -t $IMAGEN:$VERSION .'
+                withCredentials([usernamePassword(credentialsId: 'registro', usernameVariable: 'U', passwordVariable: 'P')]) {
+                    sh 'echo $P | docker login ghcr.io -u $U --password-stdin'
+                    sh 'docker push $IMAGEN:$VERSION'
+                }
+            }
+        }
+        stage('Desplegar en green') {
+            steps {
+                sh 'kubectl set image deployment/pagos-green pagos=$IMAGEN:$VERSION'
+                sh 'kubectl rollout status deployment/pagos-green --timeout=120s'
+            }
+        }
+        stage('Aprobación') {
+            steps { input message: '¿Cambiar el tráfico a green?' }   // entrega continua: el último paso es humano
+        }
+        stage('Cambiar tráfico') {
+            steps {
+                sh '''kubectl patch service pagos -p '{"spec":{"selector":{"app":"pagos","color":"green"}}}' '''
+            }
         }
     }
 
     post {
-        always  { junit 'reportes/pruebas.xml' }
-        failure { echo 'Pipeline en rojo: el cambio vuelve al desarrollador' }
+        failure { echo 'Pipeline en rojo: el cambio no llega a producción' }
     }
 }

@@ -50,3 +50,16 @@ uvicorn app.api.main:app --reload      # API en http://127.0.0.1:8000/docs
 3. [Errores frecuentes y cómo resolverlos](docs/errores-frecuentes.md)
 
 La solución del laboratorio 2 está en la rama `solucion-clase1`. Inténtalo primero.
+
+## Laboratorios de la Clase 2
+
+3. [Laboratorio 3: empaquetar en el pipeline](docs/laboratorio-3.md) (imagen Docker en GitHub Container Registry)
+4. [Laboratorio 4: Blue-Green y Canary en vivo](docs/laboratorio-4.md) (en GitHub Codespaces, sin instalar nada)
+
+| Carpeta | Para qué |
+| --- | --- |
+| `despliegue/` | `docker compose` con blue, green y un balanceador nginx; scripts para mover el tráfico |
+| `k8s/` | Manifiestos de Kubernetes de referencia: rolling update y Blue-Green |
+| `.devcontainer/` | Configuración del Codespace (Python y Docker listos) |
+
+La solución del laboratorio 3 está en la rama `solucion-clase2`.

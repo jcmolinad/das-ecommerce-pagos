@@ -1,0 +1,23 @@
+# Blue-Green en Kubernetes: dos Deployments completos, uno por color.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pagos-blue
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: pagos, color: blue }
+  template:
+    metadata:
+      labels: { app: pagos, color: blue }
+    spec:
+      containers:
+        - name: pagos
+          image: ghcr.io/jcmolinad/das-ecommerce-pagos:1.0.0
+          ports:
+            - containerPort: 8000
+          env:
+            - { name: VERSION_SERVICIO, value: "1.0.0" }
+            - { name: COLOR, value: blue }
+          readinessProbe:
+            httpGet: { path: /salud, port: 8000 }

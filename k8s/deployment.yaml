@@ -1,0 +1,37 @@
+# Referencia para el trabajo en equipo: despliegue del servicio de pagos en Kubernetes.
+# Estrategia por defecto de Kubernetes: Rolling update (reemplaza pods de a poco).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pagos
+  labels: { app: pagos }
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # a lo más 1 pod extra durante la actualización
+      maxUnavailable: 0    # nunca baja la capacidad: cero tiempo de inactividad
+  selector:
+    matchLabels: { app: pagos }
+  template:
+    metadata:
+      labels: { app: pagos }
+    spec:
+      containers:
+        - name: pagos
+          image: ghcr.io/jcmolinad/das-ecommerce-pagos:latest   # cambia por tu usuario
+          ports:
+            - containerPort: 8000
+          env:
+            - { name: VERSION_SERVICIO, value: "1.0.0" }
+          readinessProbe:          # no recibe tráfico hasta que /salud responde
+            httpGet: { path: /salud, port: 8000 }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:           # si deja de responder, Kubernetes lo reinicia
+            httpGet: { path: /salud, port: 8000 }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
