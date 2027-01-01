@@ -32,3 +32,8 @@ def test_monto_invalido_devuelve_422():
 
 def test_pago_inexistente_devuelve_404():
     assert cliente.get("/pagos/no-existe").status_code == 404
+
+
+def test_salud_informa_version_y_color():
+    cuerpo = cliente.get("/salud").json()
+    assert {"version", "color"} <= cuerpo.keys()

@@ -1,0 +1,28 @@
+# Laboratorio 4 · Blue-Green y Canary con contenedores.
+# Dos versiones del servicio de pagos conviven detrás de un balanceador nginx.
+# El script desplegar.sh decide cuánto tráfico recibe cada una.
+services:
+  pagos-blue:
+    build: ..
+    image: pagos:1.0.0
+    environment:
+      VERSION_SERVICIO: "1.0.0"
+      COLOR: blue
+
+  pagos-green:
+    build: ..
+    image: pagos:2.0.0
+    environment:
+      VERSION_SERVICIO: "2.0.0"
+      COLOR: green
+      SIMULAR_FALLA: ${SIMULAR_FALLA:-false}
+
+  balanceador:
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx:/etc/nginx/conf.d
+    depends_on:
+      - pagos-blue
+      - pagos-green

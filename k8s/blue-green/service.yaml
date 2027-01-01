@@ -1,0 +1,12 @@
+# El Service decide qué color recibe el tráfico. Cambiar de versión = cambiar el selector:
+#   kubectl patch service pagos -p '{"spec":{"selector":{"app":"pagos","color":"green"}}}'
+# Rollback = volver a "blue" con el mismo comando.
+apiVersion: v1
+kind: Service
+metadata:
+  name: pagos
+spec:
+  selector: { app: pagos, color: blue }
+  ports:
+    - port: 80
+      targetPort: 8000

@@ -1,7 +1,9 @@
 """Adaptador de entrada: API REST del microservicio de pagos."""
+import os
 from decimal import Decimal
 
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.adapters.pasarela_simulada import PasarelaSimulada
@@ -9,7 +11,13 @@ from app.adapters.repositorio_memoria import RepositorioEnMemoria
 from app.application.servicio_pagos import ServicioDePagos
 from app.domain.pago import PagoInvalido
 
-app = FastAPI(title="Servicio de pagos · E-commerce", version="1.0.0")
+# Configuración por variables de entorno (Clase 2): la misma imagen se despliega como
+# "blue" o "green" sin recompilar. SIMULAR_FALLA sirve para ensayar un canary defectuoso.
+VERSION = os.getenv("VERSION_SERVICIO", "1.0.0")
+COLOR = os.getenv("COLOR", "local")
+SIMULAR_FALLA = os.getenv("SIMULAR_FALLA", "false").lower() == "true"
+
+app = FastAPI(title="Servicio de pagos · E-commerce", version=VERSION)
 
 _servicio = ServicioDePagos(PasarelaSimulada(), RepositorioEnMemoria())
 
@@ -38,8 +46,11 @@ def _a_respuesta(pago) -> RespuestaPago:
 
 
 @app.get("/salud")
-def salud() -> dict:
-    return {"estado": "ok", "servicio": "pagos", "version": app.version}
+def salud():
+    cuerpo = {"servicio": "pagos", "version": VERSION, "color": COLOR}
+    if SIMULAR_FALLA:
+        return JSONResponse(status_code=503, content={"estado": "error", **cuerpo})
+    return {"estado": "ok", **cuerpo}
 
 
 @app.post("/pagos", response_model=RespuestaPago, status_code=201)
