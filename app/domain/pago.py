@@ -33,7 +33,7 @@ class Pago:
         self.monto = Decimal(str(self.monto))
         if not self.pedido_id:
             raise PagoInvalido("El pago debe asociarse a un pedido")
-        if self.monto < 0:
+        if self.monto <= 0:
             raise PagoInvalido("El monto debe ser mayor que cero")
         if self.monto > MONTO_MAXIMO:
             raise PagoInvalido("El monto supera el máximo permitido por transacción")
